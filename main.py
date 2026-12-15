@@ -1,3 +1,17 @@
+import os
+import urllib.request
+
+BASE = "https://huggingface.co/zarqankhn/quickdraw-345-tflite/resolve/main"
+FILES = ["quickdraw_model.tflite", "labels.txt"]
+MODEL_DIR = "model"
+os.makedirs(MODEL_DIR, exist_ok=True)
+
+for name in FILES:
+    path = os.path.join(MODEL_DIR, name)
+    if not os.path.exists(path):
+        print("Downloading", name)
+        urllib.request.urlretrieve(f"{BASE}/{name}", path)
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import numpy as np
@@ -6,12 +20,12 @@ import tensorflow as tf
 app = Flask(__name__)
 CORS(app)
 
-interpreter = tf.lite.Interpreter(model_path="model/quickdraw_model.tflite")
+interpreter = tf.lite.Interpreter(model_path=os.path.join(MODEL_DIR, "quickdraw_model.tflite"))
 interpreter.allocate_tensors()
 input_details = interpreter.get_input_details()
 output_details = interpreter.get_output_details()
 
-with open("model/labels.txt") as f:
+with open(os.path.join(MODEL_DIR, "labels.txt")) as f:
     labels = [line.strip() for line in f if line.strip()]
 
 @app.route("/predict", methods=["POST", "OPTIONS"])
