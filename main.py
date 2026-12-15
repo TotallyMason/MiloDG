@@ -1,5 +1,9 @@
 import os
 import urllib.request
+from flask import Flask, request, jsonify, send_file
+from flask_cors import CORS
+import numpy as np
+import tensorflow as tf
 
 BASE = "https://huggingface.co/zarqankhn/quickdraw-345-tflite/resolve/main"
 FILES = ["quickdraw_model.tflite", "labels.txt"]
@@ -12,11 +16,6 @@ for name in FILES:
         print("Downloading", name)
         urllib.request.urlretrieve(f"{BASE}/{name}", path)
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-import numpy as np
-import tensorflow as tf
-
 app = Flask(__name__)
 CORS(app)
 
@@ -27,6 +26,10 @@ output_details = interpreter.get_output_details()
 
 with open(os.path.join(MODEL_DIR, "labels.txt")) as f:
     labels = [line.strip() for line in f if line.strip()]
+
+@app.route("/model")
+def model_file():
+    return send_file(os.path.join(MODEL_DIR, "quickdraw_model.tflite"), as_attachment=True)
 
 @app.route("/predict", methods=["POST", "OPTIONS"])
 def predict():
